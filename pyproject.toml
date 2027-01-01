@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "strideatlas-mcp"
+version = "0.1.0rc4"
+description = "StrideAtlas MCP — unofficial local MCP server for Garmin Connect"
+requires-python = ">=3.12"
+readme = "README.md"
+license = "0BSD"
+license-files = ["LICENSE", "NOTICE.md"]
+dependencies = ["mcp==1.30.0", "garminconnect==0.3.17"]
+
+[project.optional-dependencies]
+archive = ["garmin-fit-sdk==21.218.0"]
+
+[project.scripts]
+strideatlas-mcp = "garmin_mcp_cn.cli:main"
+fitbridge-mcp = "garmin_mcp_cn.cli:main"
+garmin-mcp-cn = "garmin_mcp_cn.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["garmin_mcp_cn"]

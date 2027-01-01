@@ -5,11 +5,22 @@ import os
 from importlib.metadata import version
 from pathlib import Path
 import sys
+import sysconfig
 
 
 def executable():
+    name = "strideatlas-mcp.exe" if os.name == "nt" else "strideatlas-mcp"
+    local = Path(sys.executable).with_name(name)
+    if os.name == "nt":
+        # A system-wide Windows Python keeps console scripts in Scripts/, not
+        # beside python.exe; virtual environments still resolve to their own.
+        scripts = sysconfig.get_path("scripts")
+        if scripts:
+            candidate = Path(scripts) / name
+            if candidate.is_file():
+                return str(candidate)
     # Keep the virtual environment's own launch path, even for symlinked Python.
-    return str(Path(sys.executable).with_name("strideatlas-mcp.exe" if os.name == "nt" else "strideatlas-mcp"))
+    return str(local)
 
 
 def config(client, profile):

@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
@@ -19,6 +20,20 @@ class Onboarding(unittest.TestCase):
         self.assertEqual(build(None).name, "StrideAtlas MCP")
         self.assertEqual(Dialogs.title, "StrideAtlas MCP · 本机登录")
         self.assertEqual(Path(onboarding.executable()).stem, "strideatlas-mcp")
+
+    def test_windows_global_console_script(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            scripts = base / "Scripts"
+            scripts.mkdir()
+            exe = scripts / "strideatlas-mcp.exe"
+            exe.touch()
+            fake_os = SimpleNamespace(name="nt")
+            fake_sysconfig = SimpleNamespace(get_path=lambda key: str(scripts))
+            with patch.object(onboarding, "os", fake_os), \
+                    patch.object(onboarding, "sysconfig", fake_sysconfig), \
+                    patch.object(onboarding.sys, "executable", str(base / "python.exe")):
+                self.assertEqual(Path(onboarding.executable()), exe)
 
     def test_read_session_lifetime(self):
         from garmin_mcp_cn.server import build

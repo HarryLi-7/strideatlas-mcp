@@ -1,72 +1,62 @@
-# StrideAtlas MCP · Ask your AI about your fitness and health data
+# StrideAtlas MCP
 
-An unofficial MCP server for Garmin Connect. Use `strideatlas-mcp`; the legacy aliases `fitbridge-mcp` and `garmin-mcp-cn` remain available. Install in a fresh virtual environment to avoid overwriting an older installation.
+**Review a run with your AI assistant, then send the next workout to your Garmin watch.**
 
-“How often did I run last week? How far did I go, and how long did the first two laps of my longest run take?”
+StrideAtlas MCP connects an AI client on your computer to Garmin Connect. You can look up laps, compare heart rates and talk through a training plan in the same conversation. You start with read access. Enable **writes** to save a workout, put it on your calendar or queue it for your watch. Enable **local archives** separately to keep original files on your computer.
 
-**Public preview `0.1.0rc4`.** Intended for mainland China accounts on macOS and Windows. Use your existing account. No Personal API key or separate AI skill is required.
+[中文](README.md) · [日本語](README.ja.md) · [Install and choose permissions](INSTALL.md#english-setup) · [Privacy](SECURITY.md#privacy-checklist) · [Changes](CHANGELOG.md) · [Terms](NOTICE.md)
 
-[中文](README.md) · [Installation guide](INSTALL.md#english-checklist) · [Security](SECURITY.md) · [Third-party terms](NOTICE.md) · [License](LICENSE) · [Changes](CHANGELOG.md)
+## Try it after an interval session
 
-## Install with an AI assistant
+Sync your watch after a session of five 800 m repeats. Start with the question you had on the way home:
 
-Extract the trusted source ZIP. Give an assistant with local shell access the folder containing `INSTALL.md` and `install.py`, then say:
+> How much slower were my last two reps than my first two? Show time and average heart rate for each rep. List recoveries separately and flag any laps you can’t match.
 
-> Follow INSTALL.md to install StrideAtlas MCP for my current AI client. Keep it read-only and preserve existing settings. Show me the changes first and wait for confirmation. I’ll sign in locally. Report installation, account verification and a real client query separately.
+> Put the last seven nights of sleep and overnight HRV side by side. Leave gaps where the watch missed a reading.
 
-This unofficial client connects to Garmin from your computer. Tool results may expose health and location data to your AI provider. Review the terms and privacy settings first. Never send credentials, MFA codes or tokens in chat.
+> For next time, sketch a 15-minute warm-up, four 800 m reps with two minutes of jogging between reps, and a 10-minute cool-down. Show me the steps before saving anything.
 
-1. Confirm the installation path and dependency downloads. The installer leaves client settings untouched.
-2. Sign in privately. For a mainland China account choose **Yes** on Windows or **中国大陆** on Mac. Enter `0` to skip watch selection. An existing valid sign-in can be reused.
-3. Review the proposed client entry. Once connected, ask for the date and duration of your latest activity and compare with Garmin Connect. The offline demo uses synthetic data.
+The default 40 tools cover the data you need for that conversation. Your AI assistant interprets the results. With writes enabled, ask for a preview of the Garmin workout. Check the steps before approving creation, scheduling or delivery. **Queued** means you still need to sync and check the watch.
 
-## Try asking
+## What else can I do?
 
-- “How many kilometres did I run this month, broken down by week?”
-- “Which active shoes have the most recorded distance?”
-- “Over the last seven nights, how much did I sleep on average? How many nights had HRV data?”
-- “What’s on tomorrow’s calendar and Coach plan? Flag any overlap.”
+| Task | Example | Access |
+| --- | --- | --- |
+| Track mileage | “Break down last month’s running by week. Exclude walks.” | Default |
+| Check tomorrow’s session | “Compare my calendar with Garmin Coach. Flag duplicates.” | Default |
+| Review shoes | “Which active shoes have the most distance in Garmin?” | Default |
+| Manage workouts | “Preview shortening the easy run we created from 40 to 30 minutes.” | Writes |
+| Correct a run | “Preview changing the shoes on last night’s run and adding a note.” | Writes |
+| Save a race | “Keep the original activity file on this computer.” | Local archives |
+
+You can create, edit, delete, schedule and send custom running workouts registered by this tool. For completed activities, supported edits include the title, description, perceived effort and feel. A default shoe assignment alone cannot tell you which pair you wore.
+
+## Get started
+
+Public preview `0.1.0rc4` targets mainland China accounts on Windows and macOS. You’ll need Python 3.12–3.14, your existing Garmin account and an AI client that supports local MCP servers. No personal API key or additional skill is required. Some results are in Chinese.
+
+1. Extract the [source ZIP](https://github.com/HarryLi-7/strideatlas-mcp/releases/download/v0.1.0rc4/strideatlas-mcp-0.1.0rc4-source.zip). Open the folder containing `install.py` in an assistant that can run local commands, or follow the [manual instructions](INSTALL.md#english-setup).
+2. Give the assistant this request:
+
+   > Follow INSTALL.md to connect StrideAtlas MCP to my current client. Show me the installation path, downloads and proposed settings first. Wait for my approval. Keep existing settings and start with read access. I’ll sign in privately. Check the installation, account connection and a real query in this client separately.
+
+3. Sign in locally. Enter `0` to skip watch selection for queries. Ask for the date and duration of your last activity and compare them with Garmin Connect.
+
+**Before signing in:** this unofficial project contacts Garmin. Your AI provider may receive health data, device identifiers and locations. Review the [terms](NOTICE.md) and [privacy checklist](SECURITY.md#privacy-checklist). Keep passwords, verification codes and tokens out of chat.
 
 <details>
-<summary>Manual setup and client configuration</summary>
+<summary>How to interpret the numbers</summary>
 
-From the source directory in an activated Python 3.12–3.14 virtual environment:
-
-```sh
-python -m pip install .
-strideatlas-mcp demo
-strideatlas-mcp verify
-strideatlas-mcp setup --gui
-strideatlas-mcp verify --online
-strideatlas-mcp config opencode
-```
-
-Use `cn` for mainland China or `global` for international accounts. Enter credentials and MFA privately in the local dialog or terminal. Select a watch by number or skip with `0`. For another account run `strideatlas-mcp --profile second setup` and include `--profile second` before every command for that account.
-
-Configure your MCP client to launch `strideatlas-mcp` with `["serve"]` over stdio. Use the full executable path if needed. Read-only processes share a profile by serializing calls and rechecking credentials per call. Archive and write modes require exclusive access. `logout` removes local tokens only.
-
-The last command previews an OpenCode V2 entry. Choose the matching client in the [installation guide](INSTALL.md). Use `strideatlas-mcp setup` in a visible terminal if the dialog is unavailable.
+- `get_activities` with `{"limit":3}` returns the latest three activities across sports. Filter and page for runs. `get_workouts` lists templates; `get_training_day` shows calendar and Coach entries, which can overlap.
+- `get_running_totals` uses activity-local dates with a UTC+8 fallback. Sum metres before converting to kilometres. `get_wellness_trend` counts valid nights separately for sleep and HRV. Each report accepts 1–31 days. Later syncs can change historical results.
+- `get_shoe_mileage` checks up to 20 shoes, active by default. Associated distance can include other sports. A `partial` result leaves the ranking uncertain.
+- `get_daily_training_snapshot` offers `wellness` for a single day, including resting heart rate from daily or sleep records. `summary` includes load, 72-hour activity totals and 7/28-day running trends. It makes the same queries as `full`, the default detailed view.
+- For Body Battery, use `last_sample_local` for the measurement time. `interval_end_local` marks the end of a window. Missing values remain `null`. `request_count` counts SDK calls within the snapshot, excluding sign-in. Snapshots and archives use UTC+8 in both regions. Use `YYYY-MM-DD` dates and months 1–12.
 
 </details>
 
-<details>
-<summary>Query details and experimental permissions</summary>
+## What has been tested?
 
-Default: 40 read tools. Dates use YYYY-MM-DD. Aggregated training snapshots and archives use UTC+8 in both regions. Some output is in Chinese. Archive and write features are experimental and disabled by default.
+RC4 has had offline installation and simulated tests on macOS and Windows. Live conversational testing used RC1 with OpenCode on Windows. Live RC4 sign-in, MFA, international accounts and writes remain unverified. Configuration previews for other clients do not establish live compatibility.
 
-Alpha 5 adds `get_shoe_mileage` (all associated activities, up to 20 shoe lookups, active by default), `get_running_totals` (activity-local dates, UTC+8 fallback), `get_wellness_trend` (separate valid-day counts) and `get_training_day` (calendar and Coach may overlap). Both range reports accept 1–31 days inclusive. Treat partial totals and rankings as incomplete.
-
-Alpha 4: `get_daily_training_snapshot` accepts `view="wellness"` for a single day's metrics without history or activities (RHR from daily stats or sleep only), `view="summary"` for compact trends, load and running totals, or `view="full"` (default) for details. `request_count` counts SDK calls inside the snapshot, excluding login.
-
-- After reviewing the FIT license, install `python -m pip install ".[archive]"` and add `--archive` to permit local storage of sensitive health and GPS data, including original activity files.
-- Add `--allow-write` to enable four management tools. A registered watch is required. Review the default preview. For a real change, specify `dry_run=false` and a unique `operation_id`. When asked, keep the server running, use `strideatlas-mcp approve CODE` in a separate terminal for the same profile, review all parameters, then type `YES` and repeat the exact call within five minutes. Changed requests supersede pending approval. Delivery means queued until device sync.
-
-Try `demo` before logging in. It calls two read tools with synthetic data and never accesses your account. Once connected, ask for your three most recent activities (`get_activities`, `{"limit":3}`) or an HRV trend from `get_daily_training_snapshot`.
-
-Use a private OS account. Files in `~/.garmin-mcp-cn/` are unencrypted; never share them. Only use trusted clients: software with local file access can bypass terminal approval.
-
-New project code is licensed under [0BSD](LICENSE), allowing any use, modification and redistribution without attribution. Third-party dependencies and upstream code retain their own licenses and notices; see [NOTICE.md](NOTICE.md).
-
-</details>
-
-RC 4 passed automated installation, full tests and permission checks in isolated macOS and Windows environments; no real account was accessed. Live natural-language tests used RC 1 with Windows OpenCode. Other client previews do not establish live compatibility. International accounts, real MFA and live writes remain unverified.
+New code is available under [0BSD](LICENSE), with no attribution required. StrideAtlas MCP uses [python-garminconnect](https://github.com/cyberjunky/python-garminconnect) and grew out of [Taxuspt/garmin_mcp](https://github.com/Taxuspt/garmin_mcp). Arguments and responses may differ. See [third-party notices](NOTICE.md) for upstream and FIT SDK terms.

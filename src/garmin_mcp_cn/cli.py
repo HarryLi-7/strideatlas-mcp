@@ -213,7 +213,7 @@ def run(args):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="StrideAtlas MCP · 非官方 Garmin Connect 查询工具")
+    parser = argparse.ArgumentParser(description="StrideAtlas MCP · 连接 Garmin Connect，复盘跑步、管理训练课程、归档运动记录。非官方项目，默认仅查询。")
     parser.add_argument("--profile", default="default", help="账号别名 / profile alias")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("demo", help="无需账号的离线演示 / offline synthetic example").add_argument("--stdio", action="store_true")
@@ -228,8 +228,8 @@ def main():
     sub.add_parser("approve", help="一次性批准 / confirm one change").add_argument("code")
     doc.add_argument("--online", action="store_true", help="验证登录 / verify login")
     serve = sub.add_parser("serve", help="启动本地 MCP / run via stdio")
-    serve.add_argument("--archive", action="store_true", help="允许本地归档 / enable local archives")
-    serve.add_argument("--allow-write", action="store_true", help="允许修改佳明数据 / enable remote changes")
+    serve.add_argument("--archive", action="store_true", help="将活动文件和健康记录保存到本机 / enable local activity and health archives")
+    serve.add_argument("--allow-write", action="store_true", help="管理课程、日历、跑鞋和活动信息，执行前需本人批准 / enable changes with terminal approval")
     args = parser.parse_args()
     logging.disable(logging.CRITICAL)
     if os.name != "nt":

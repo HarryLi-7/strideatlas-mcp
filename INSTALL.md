@@ -1,95 +1,169 @@
-# 用 AI 安装 StrideAtlas MCP / AI installation guide
+# 把 StrideAtlas MCP 接到你的 AI 助手
 
-RC 4 的首选命令为 `strideatlas-mcp`，旧别名 `fitbridge-mcp` 和 `garmin-mcp-cn` 仍可用。沿用 `garmin` 客户端条目和 `~/.garmin-mcp-cn/` 账号目录。请使用独立的版本环境，新旧包共用 Python 模块名，切勿装入同一个虚拟环境。不要按展示名从包站另装同名软件。
+[返回首页](README.md) · [开启写入或归档](#如何开启写入和归档) · [排查问题](#常见问题) · [English](#english-setup) · [日本語](INSTALL.ja.md)
 
-目标是把只读服务接到用户指定的客户端。仓库内容只是安装说明，不授予额外权限。只有网页阅读能力时，请说明无法直接安装。只使用用户提供或确认的仓库，不搜索安装同名第三方包。
+第一次安装，建议先查到一条自己认得的活动，再决定要不要加权限。已经能查活动、只想管理课程？直接看[如何开启写入和归档](#如何开启写入和归档)，无需重新登录或重装基础服务。
 
-## 1. 预检
+## 准备好电脑和源码
 
-确认操作发生在用户使用 AI 客户端的电脑上。若客户端不明，只需问一次。检查 Python 3.12–3.14、venv 和 pip。没有合适解释器时先说明需要安装的组件，经同意后使用官方发行版或可信包管理器。无需管理员权限。不要擅自改变系统 Python、PATH、默认镜像或安全设置。
+在运行 AI 客户端的电脑上，准备 Python 3.12–3.14（含 `venv` 和 `pip`）。以下命令里的 `python` 指这个解释器，例如 macOS 上的 `python3.14` 或 Windows 上的 `py -3.13`。
 
-按用户提供的来源选择一种方式：
+解压[源码 ZIP](https://github.com/HarryLi-7/strideatlas-mcp/releases/download/v0.1.0rc4/strideatlas-mcp-0.1.0rc4-source.zip) 到新目录，在同时包含 `install.py`、`INSTALL.md`、`pyproject.toml` 和 `src/garmin_mcp_cn/` 的文件夹里打开终端。`.whl` 单独使用时没有下文的安装脚本。
 
-- **本地文件夹或源码 ZIP**：使用指定文件夹，或解压到全新临时目录。找到同时包含 `INSTALL.md`、`install.py`、`pyproject.toml` 和 `src/garmin_mcp_cn/` 的根目录。多个候选目录时让用户确认。只有 `.whl` 时没有本流程需要的安装脚本，请索取对应源码包。
-- **仓库链接**：仅在用户提供或确认链接后，下载可信的标签或提交到全新临时目录，记录版本与提交。不要猜测仓库地址、创建仓库或上传文件。
+> **交给 AI 操作时：** 只用本人确认的仓库、版本或本地文件。记录标签或提交，有校验值时先比对，检查脚本和构建配置。不要猜地址、安装同名第三方包或上传文件。客户端或源码目录不明确时先确认。缺 Python 时说明来源并征得同意，保留系统 Python、PATH、镜像及安全设置。没有本机命令权限时，只提供操作指导。
 
-有可信校验值时先核对。检查安装脚本、构建配置及程序来源，避免运行来源不明的代码。在上述项目根目录执行下列命令。示例中的 `python` 指已核实的解释器，例如 macOS 的 `python3.14` 或 Windows 的 `py -3.13`。
+## 1. 看清安装位置，再安装
 
-```text
+先预览，这一步不改客户端：
+
+```sh
 python -I install.py
 ```
 
-只读 JSON 预览。只在 `status=plan` 或 `installed` 时继续。核对 `version`、`executable`、`client_changes=false` 和 `access=read-only`。将目标路径、联网下载依赖和操作范围告诉用户。安装授权不包含修改其他服务、开启归档、写入佳明、上传文件或替用户审批。
+结果中的 `status` 为 `plan`（准备安装）或 `installed`（已安装）时，核对版本 `version`、程序路径 `executable`、`client_changes=false` 和 `access=read-only`。首次安装会联网下载依赖，并在个人目录创建独立的版本环境。确认路径和下载范围后执行：
 
-## 2. 安装与离线握手
-
-```text
+```sh
 python -I install.py --apply
 ```
 
-安装到用户目录下独立的版本化虚拟环境。已有相同版本会重新检查，不清空或覆盖。仅当退出码为 0，`status=ready` 且 `checked.source=synthetic` 时，才表示程序和只读 MCP 握手正常。此时**尚未验证真实账号**。后续 `APP` 表示 JSON 返回的完整 `executable` 路径，请按参数数组调用，含空格时不要拆分。不要将临时目录写入客户端配置。
+退出码为 0、`status=ready`、`checked.source=synthetic`，说明程序能通过本地 MCP 通道回答模拟查询。同一版本再次执行会检查已有安装。此时还没验证佳明账号。
 
-## 3. 用户自行登录
+**下面用 `APP` 代表结果里的 `executable` 完整路径。** 请替换 `APP`，保留路径两侧的引号。比如检查程序时，macOS 用 `"/完整路径/strideatlas-mcp" doctor`，Windows PowerShell 用 `& "C:\完整路径\strideatlas-mcp.exe" doctor`。AI 调用时把路径作为单独一个参数传入。
 
-**升级先看 `next_step`。** 返回 `verify --online` 说明默认账号配置与令牌文件均存在，先经授权验证原登录。验证成功直接进入第 4 步。`setup --gui` 适用于首次使用或本地已退出。重新登录原别名时使用原账号和地区。未经本人确认不重新登录、不清理账号。其他账号别名需要单独核实。
+<details>
+<summary>我已经有独立虚拟环境，想自己用 pip 安装</summary>
 
-先告知用户：[非官方服务和使用限制](NOTICE.md)、[健康数据与模型隐私](SECURITY.md)。在本人同意且桌面可见时启动 `APP setup --gui`。用户选择地区、输入已有佳明账号，若要求验证则本人输入验证码，手表可跳过。窗口打开后等用户完成，不截图、不代填、不记录输入，不读取或复制令牌。不要在 AI 的后台终端启动需要交互输入的命令。无图形环境或缺少 Tk 时让本人在可见本机终端运行 `APP setup`。
+激活一个全新的虚拟环境后，在源码根目录运行以下命令，跳过上面的安装器：
+
+```sh
+python -m pip install .
+strideatlas-mcp demo
+strideatlas-mcp verify
+```
+
+`demo` 用模拟设备和活动演示，不读账号。`verify` 会启动独立进程检查默认的 40 个查询工具。下文用 `strideatlas-mcp` 替换 `APP`，配置客户端仍然使用预览生成的绝对路径。
+
+</details>
+
+## 2. 在自己的电脑上登录
+
+请先看[非官方访问的使用限制](NOTICE.md)和[哪些数据可能交给 AI](SECURITY.md)。如果安装结果的 `next_step` 为 `verify --online`，说明已有账号配置和令牌文件。本人同意后直接验证，成功就跳到第 3 步。
+
+首次登录或已退出时，在自己的桌面打开：
+
+```text
+APP setup --gui
+```
+
+按账号注册地区选择。中国区在 Windows 选「是」，macOS 选「中国大陆」。如果没有图形窗口或缺少 Tk，在本人可见的本机终端运行 `APP setup`，中国区填 `cn`，国际区填 `global`。仅查询可输入 `0` 跳过选表；准备写入时请选对手表。
+
+**登录由本人完成。** AI 应等用户操作结束，不截图、不代填、不读取令牌，也不要在后台终端索要密码或验证码。原账号重新登录要沿用原地区。另一账号用 `APP --profile second setup --gui`，以后每条命令都在 `APP` 后加 `--profile second`，包括配置与审批。
+
+本人允许联网后执行：
 
 ```text
 APP verify --online
 ```
 
-仅在账号已授权时运行。它从独立 stdio 进程查询设备列表，输出只包含验证状态，`source=account` 表示实际账号读取成功。失败不得自动重试登录、绕过验证或降级到演示。纯只读进程可共存，写入或归档模式独占账号。
+看到 `status=ok` 和 `source=account`，说明程序通过独立进程读取了账号的设备列表。失败时保留现场，按[错误类型](#常见问题)排查，不反复登录或切换到模拟数据充当成功。
 
-## 4. 接入一个客户端
+## 3. 把服务加到一个客户端
+
+例如使用 OpenCode：
 
 ```text
-APP config CLIENT
+APP config opencode
 ```
 
-把 `CLIENT` 换成 `claude-desktop`、`cursor`、`vscode`、`opencode`、`codex`、`claude-code` 或 `generic`。命令只生成预览。其他账号用 `APP --profile second setup --gui` 等相同前缀，不能混用。
+把 `opencode` 换成你的客户端：`claude-desktop`、`cursor`、`vscode`、`codex`、`claude-code`。其他支持本地 stdio 的客户端可用 `generic` 参考，再查对应官方文档。
 
-- `argv`：按数组逐个传参调用官方 CLI，先核对已安装版本帮助和配置范围。Codex 注册可能影响全局，Claude Code 的 local 范围与当前工作目录有关，请切回用户指定目录。
-- JSON：只合并指定客户端配置中的 `garmin` 条目。先检查是否同名，完全相同就跳过；存在不同配置、含注释或不确定格式时停下确认。修改前向用户展示只涉及这一项的差异，并经授权在本机做私有备份。禁止打印完整配置、覆盖其他条目或读取不相关的密钥。
-- OpenCode V2：按[官方文档](https://opencode.ai/docs/mcp-servers)使用 `mcp.servers.garmin`。优先仅在指定的运动项目启用，减少无关会话接触健康数据的机会。`protocol: legacy` 选择当前 Python SDK 的经典 stdio 握手。用 `/mcps` 或 `opencode mcp list` 检查状态。
-- 不支持的客户端请查官方文档，必要时只提供手动填写的命令与参数。不要更改用户未授权的客户端。
+`config` 只提供预览。先核对客户端、作用范围和 `garmin` 条目的差异，经本人确认后在本机私下备份，再添加这一项。不要输出整份配置、读取无关密钥或覆盖其他服务。相同条目可跳过；遇到同名不同配置、注释或未知格式，先停下来核实。
 
-## 5. 验收和移除
+- **JSON 配置**：保留生成的完整程序路径和参数。不要指向解压临时目录。
+- **OpenCode V2**：将条目合并到 `mcp.servers.garmin`，保留 `protocol: legacy` 以匹配当前 SDK。建议仅在运动项目启用。可用 `/mcps` 或 `opencode mcp list` 核对连接，参见[官方文档](https://opencode.ai/docs/mcp-servers)。
+- **返回 `argv`**：这是给客户端命令行程序的参数列表。先按已安装版本的帮助核对参数，再按顺序逐个传入。Codex 可能注册到全局；Claude Code 的 `local` 范围与当前目录有关，请先进入指定项目。
 
-先让用户保存工作再按需重新加载客户端。RC 4 默认提供 40 个只读工具。确认出现 `get_shoe_mileage` 和 `get_daily_training_snapshot` 等工具。先说明工具返回给客户端的原始字段可能多于最终显示的内容。仅在用户同意后，在目标客户端用 `get_activities` 查询 `{"limit":1}`，不要主动打印活动内容。若有多个佳明服务，核对实际命中的名称。向用户分三项汇报：
+## 4. 用一条活动检查接入
 
-- 程序安装：`ready` 且模拟握手通过。
-- 账号验证：`verify --online` 成功且 `source=account`。
-- 客户端调用：目标服务真实调用成功，返回合法列表。空列表只能证明调用成功，不能确认具体活动。
+保存手头工作，按需重新加载客户端。找到 `garmin` 下的 `get_activities`。工具返回给客户端的字段可能比聊天里看到的多。本人同意后，在目标客户端试问：
 
-未执行的步骤明确标为「未验证」。客户端显示 `connected` 或 AI 复述旧对话都不能替代实际调用。
+> 请调用 garmin 的 get_activities，参数用 `{"limit":1}`。只告诉我最近一次活动的日期和时长，省略路线和设备信息。
 
-### 并列升级与回退
+请分别核对三件事：**程序**通过模拟检查，**账号**返回 `source=account`，**客户端**确实调用了目标服务并收到合法列表。空列表说明调用成功，但还没核对活动。可以先同步手表，或改查有记录的一晚睡眠。没有执行的步骤标记为「未验证」。
 
-1. 保留旧环境和原启动参数。先记录旧版的 `APP verify` 结果，确认新版的 `APP verify` 返回预期版本。旧版与新版共用账号目录，不复制凭据。
-2. 授权切换前核对原配置是否仍与备份一致。仅替换 `garmin` 的可执行文件路径；保留原别名。若原配置包含写入、归档或其他自定义选项，暂停并向用户核实。
-3. 若新版本无法连接，经授权将该条目的路径恢复到旧版，重载并核对旧版连接。若其他设置在此期间已改变，切勿整份覆盖。回退程序不撤销远端操作，也不还原用户数据。
+## 如何开启写入和归档
 
-移除时先停用本条目，保留其余配置，必要时恢复备份。单独获得授权后用 `APP logout` 清除对应本地登录态。只清理确认由本次创建且不再被引用的 `runtime-版本`；不要删除整个 `.garmin-mcp-cn`，其中可能有其他账号及个人归档。
+两个选项都改在客户端的 `garmin` **启动参数**里。先停掉同一账号的其他服务，保留原路径和 `--profile` 参数，按需要替换从 `serve` 开始的部分。每个参数单独占一项，修改后重新加载客户端。
 
-### 常见问题
+| 想用的功能 | 从 `serve` 开始的参数 | 工具数 |
+| --- | --- | ---: |
+| 查询 | `["serve"]` | 40 |
+| 查询、管理课程和活动 | `["serve", "--allow-write"]` | 44 |
+| 查询、保存本地档案 | `["serve", "--archive"]` | 44 |
+| 全部开启 | `["serve", "--allow-write", "--archive"]` | 48 |
 
-安装器失败时看 JSON 的 `status`，`APP verify` 失败时看 `reason`。非零退出码均表示未通过验证。
+例如默认账号的完整写入参数是 `["--profile", "default", "serve", "--allow-write"]`。如果客户端把程序和参数放在同一个数组里，保留最前面的程序路径。关闭权限时移除对应开关并重载。`APP config` 始终生成默认查询配置，`APP verify` 也只检查查询服务；新增权限请在客户端核对下列工具。
 
-- `invalid_source`：确认解压了完整项目且 `install.py` 和 `pyproject.toml` 在同一目录。
-- `unsafe_profile` / `incomplete_profile`：账号路径异常或令牌缺少配套配置。停止安装，不自动删除、移动或读取令牌。
-- `sign_in_required`：请本人核对账号别名及地区，确认后在本机登录。`connection_failed` / `timeout`：先检查网络，不要重置账号。
-- `rate_limited`：停止请求，等待平台解除限制。`profile_busy`：同账号正在执行其他操作，等操作完成后再查。
-- `unexpected_tool_permissions` / `device_query_failed`：检查客户端是否指向正确版本和只读入口，勿改用写入模式重试。
-- `opencode_trust_required`：请本人检查项目里的配置、插件和命令，只信任确认安全的目录。不要授信共享父目录或代用户确认。
+### 写入：先看变化，再由本人批准
 
-- `python_required` / `venv_failed`：核对 Python 版本、venv 和目录写权限。
-- `install_failed`：检查网络、磁盘及可信包源。若有匹配系统和 Python 版本的本地依赖目录，运行 `python -I install.py --apply --offline WHEELHOUSE`；要包含构建依赖及 Windows 专属依赖。不要关闭 TLS 校验。
-- `unsafe_or_incomplete_target` / `unexpected_install`：不覆盖可疑路径或残留安装，先检查再处理。
-- `handshake_failed` / `dependency_error`：使用 `APP doctor`（若已安装）。不发送原始日志、账号信息和健康记录。
+这是实验功能。启动时会核对绑定的手表，即使只改活动备注也需要选表。之前跳过的用户，先停服务，在本机终端运行 `APP device`。
 
-### English checklist
+- `manage_custom_workout`：在本工具登记的自建跑步课程中创建、检查、修改、发送或删除课程。
+- `schedule_custom_workout`：把已登记的课程排到指定日期。
+- `manage_running_shoes`：管理跑鞋、活动关联、默认鞋和本地穿着记录。
+- `edit_activity_metadata`：修改已完成活动的标题、备注、用力程度或感受。其他补充字段只记在本地。
 
-For a local source ZIP, extract to a fresh folder and locate `install.py`, `pyproject.toml` and `src/garmin_mcp_cn/` together. A wheel alone does not include the installer. Never guess a repository URL or upload files. Report installation, account verification and actual client use separately.
+例如，让 AI 用 `manage_custom_workout` **预览**一堂 30 分钟的跑步课。下面是工具参数，心率范围仅演示格式：
 
-Use a trusted checkout and Python 3.12–3.14 on the user's computer. Review the installer, run `python -I install.py` for a plan, then `python -I install.py --apply` when authorized. Use the returned absolute `executable` as `APP`. A synthetic check only verifies the installation. Follow `next_step`: if a profile and token exist, verify with consent before asking the user to sign in. Otherwise let them sign in privately via `APP setup --gui` or a visible local terminal with `APP setup`. Do not capture the screen or credentials. With permission run `APP verify --online`, preview `APP config CLIENT`, back up and merge just the requested entry with consent. Never enable writes or archive by default. Verify the target client separately, report any untested steps, and preserve profile data during rollback.
+```json
+{"action":"create","spec":{"name":"Easy 30","steps":[{"kind":"interval","seconds":1800,"hr":[120,140]}]},"dry_run":true}
+```
+
+1. 默认 `dry_run=true`，先检查预览。决定执行后，让 AI 以 `dry_run=false` 和新的唯一 `operation_id` 发起请求。
+2. 收到 `approval_required` 时保持服务运行。本人另开终端，在同一账号下执行 `APP approve CODE`，把 `CODE` 换成此次返回的审批码。核对工具、参数和手表，确认无误才输入 `YES`。不要交给 AI 审批。
+3. 从申请发起算起 **5 分钟内**，让 AI 原样重试一次，保留同一个 `operation_id`。批准只生效一次，换参数会替换待批准请求。发送后还要同步手表。超时且结果不明时，先查实际状态。
+
+### 归档：把原始文件留在这台电脑
+
+这是独立的实验功能。先阅读 [FIT SDK 协议说明](NOTICE.md)。确认接受后，在源码根目录用 **`APP` 同一虚拟环境里的 Python** 安装组件。安装器用户可在 `executable` 同一目录找到 `python`（Windows 为 `python.exe`），按上文的路径引用方式运行：
+
+```sh
+python -m pip install ".[archive]"
+```
+
+开启 `--archive` 后，可保存活动原始 ZIP/FIT（`archive_activity_original`）、单项活动接口数据（`save_activity_raw`）和最多 31 天的健康记录（`archive_daily_health_history`）。`sync_garmin_incremental` 用于增量同步，默认预览。**单项归档会直接写入本机文件**，无需开启佳明写入，也不经过上面的终端审批。请先确认存储位置和隐私风险。
+
+## 升级、回退与移除
+
+- **升级**：新旧版本共用 Python 模块名，分别安装在独立环境中。保留旧程序、启动参数及 `verify` 结果。新环境验证通过后，比对备份与当前配置，确认后只换 `garmin` 的程序路径。保留账号别名，已有写入、归档等自定义选项需逐项确认。旧命令 `fitbridge-mcp`、`garmin-mcp-cn` 仍可用。
+- **回退**：经确认换回原路径，重载并验证旧服务。其他配置已有变化时不要整份恢复。程序回退不会撤销已执行的操作或恢复数据。
+- **移除**：先停用该条目。本人另行确认后才用 `APP logout` 清除本地令牌。只删除确定不再引用的 `runtime-版本`，保留 `~/.garmin-mcp-cn/` 下的账号和个人归档。
+
+## 常见问题
+
+安装失败看 `status`，验证失败看 `reason`。退出码非零表示未通过。程序已安装时可先用 `APP doctor` 离线检查。
+
+| 提示 | 先做什么 |
+| --- | --- |
+| `invalid_source` | 重新检查源码是否完整，`install.py` 与 `pyproject.toml` 应在同一目录。 |
+| `python_required`、`venv_failed` | 核对解释器版本、`venv` 和目标目录写权限。 |
+| `install_failed`、`missing_wheelhouse` | 检查网络、磁盘和包源。离线安装用 `python -I install.py --apply --offline WHEELHOUSE`，将末项替换为含构建依赖和对应平台依赖的目录。保留 TLS 校验。 |
+| `unsafe_or_incomplete_target`、`unexpected_install` | 停止覆盖，确认目标路径、原有安装和版本。 |
+| `unsafe_profile`、`incomplete_profile` | 停止操作，检查账号目录结构。不要读取、搬动或删除令牌。 |
+| `sign_in_required` | 本人核对地区和账号别名后再登录。 |
+| `connection_failed`、`timeout` | 先检查网络，保留登录状态。 |
+| `rate_limited`、`profile_busy` | 限流时停止请求；账号忙时等操作结束，检查其他归档或写入进程。 |
+| `unexpected_tool_permissions`、`device_query_failed` | 核对程序路径和默认查询入口，不要增加写入权限来排错。 |
+| `handshake_failed`、`dependency_error` | 用 `APP doctor` 检查依赖。RC4 下载包在 Windows 全局 Python 下可能找不到命令，建议用上面的独立环境。 |
+| `opencode_trust_required` | 本人检查项目配置、插件和命令后再决定是否信任，只选目标目录。 |
+
+## English setup
+
+1. On the computer running your AI client, extract the trusted source ZIP into a fresh folder. Check `install.py`, `pyproject.toml` and `src/garmin_mcp_cn/`. A wheel alone lacks the installer. Use Python 3.12–3.14. Never guess a repository URL or upload user files.
+2. Run `python -I install.py`. Review the destination and dependency downloads. With consent, run `python -I install.py --apply`. Look for `ready` and `checked.source=synthetic`. Use the returned absolute `executable` as `APP`. For manual installation in a fresh, activated virtual environment, use `python -m pip install .` and `strideatlas-mcp verify` instead.
+3. Review [privacy](SECURITY.md#privacy-checklist) and [terms](NOTICE.md). Follow `next_step`. If signed in, verify with permission first. Otherwise sign in privately with `APP setup --gui` or `APP setup` in a visible terminal. Choose `cn` for mainland China or `global` for international accounts. Enter `0` to skip watch selection for queries. Never capture credentials or the login window.
+4. With consent, run `APP verify --online` and check `source=account`. Preview `APP config CLIENT` with `claude-desktop`, `cursor`, `vscode`, `opencode`, `codex`, `claude-code` or `generic`. Review scope, privately back up settings and merge only the approved `garmin` entry. Reload and test `get_activities` with `{"limit":1}` in that client. Report installation, account verification and the client query separately.
+5. Keep `["serve"]` for queries. For another profile, place `--profile second` before each command. Stop other sessions for that profile before enabling optional features. Append each requested flag after `serve` in the client and reload.
+6. For writes, select a watch with `APP device` if needed, then add `--allow-write`. Preview first. A real request requires `dry_run=false` and a unique `operation_id`. Keep the server running. On `approval_required`, personally run `APP approve CODE` under the same profile, check the parameters and watch, then type `YES` only if correct. Repeat the identical request within five minutes of the initial request. Check uncertain outcomes before retrying.
+7. For archives, review the FIT agreement and run `python -m pip install ".[archive]"` from the source folder using the same environment as `APP`. Add `--archive`. Individual archive calls can immediately save sensitive files without terminal approval.
+8. Remove a flag and reload to turn it off. Keep older versions in separate environments. To roll back, restore only the previous executable path and verify the connection. Preserve account and archive files.
